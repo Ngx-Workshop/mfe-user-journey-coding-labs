@@ -25,3 +25,5 @@ the largest folder number is not automatically the active feature.
 - [005 Code quality refactor](005-code-quality-refactor/spec.md) — Complete (local refactor and verification).
 
 - [006 Shared hero](006-shared-hero/spec.md) — Complete.
+
+- [007-static-deployment-cleanup](007-static-deployment-cleanup/spec.md): Static deployment cleanup; helper verified, Actions rollout pending.
