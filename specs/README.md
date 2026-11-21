@@ -26,4 +26,4 @@ the largest folder number is not automatically the active feature.
 
 - [006 Shared hero](006-shared-hero/spec.md) — Complete.
 
-- [007-static-deployment-cleanup](007-static-deployment-cleanup/spec.md): Static deployment cleanup; helper verified, Actions rollout pending.
+- [007-static-deployment-cleanup](007-static-deployment-cleanup/spec.md): Static deployment cleanup; helper tests, Actions rollout and live Nginx entrypoints verified.
