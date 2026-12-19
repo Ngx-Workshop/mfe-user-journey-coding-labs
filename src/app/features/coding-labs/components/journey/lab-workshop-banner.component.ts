@@ -6,11 +6,12 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
 
 @Component({
   selector: 'ngx-lab-workshop-banner',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, NgxButton],
   template: `
     <section
       class="lab-journey__workshop"
@@ -24,6 +25,9 @@ import { MatIconModule } from '@angular/material/icon';
       </div>
       <button
         mat-stroked-button
+        ngxButton
+        motion="none"
+        surface="outline"
         [disabled]="busy()"
         (click)="returnToWorkshop.emit()"
       >
@@ -33,14 +37,18 @@ import { MatIconModule } from '@angular/material/icon';
   `,
   styles: [
     `
+      @use '../../styles/shared' as ui;
+      @include ui.commands();
       :host {
         display: block;
+        min-width: 0;
       }
       * {
         box-sizing: border-box;
       }
       .lab-journey__workshop {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 20px;
@@ -56,6 +64,9 @@ import { MatIconModule } from '@angular/material/icon';
         font-size: 10px;
         letter-spacing: 1.5px;
         margin-bottom: 8px;
+      }
+      .lab-journey__workshop > div {
+        min-width: 0;
       }
       .lab-journey__workshop strong {
         display: block;

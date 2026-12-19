@@ -7,11 +7,12 @@ import {
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { NgxButton, NgxStatus } from '@tmdjr/ngx-workshop-design-system';
 import { LabAttempt } from '../../models/coding-labs.models';
 @Component({
   selector: 'ngx-lab-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule],
+  imports: [DatePipe, MatButtonModule, MatIconModule, NgxButton, NgxStatus],
   template: `
     <div class="lab-ui__section-heading">
       <div>
@@ -43,19 +44,21 @@ import { LabAttempt } from '../../models/coding-labs.models';
               }}</strong
             >
           }
-          <span
-            class="lab-ui__badge"
-            [class.lab-ui__badge--success]="attempt.result?.passed"
-            >{{
+          <ngx-status
+            [tone]="attempt.status === 'in-progress' ? 'info' : attempt.result?.passed ? 'success' : 'warning'"
+            [label]="
               attempt.status === 'in-progress'
                 ? 'In progress'
                 : attempt.result?.passed
                   ? 'Passed'
                   : 'Needs practice'
-            }}</span
-          >
+            "
+          />
           <button
             mat-button
+            ngxButton
+            motion="none"
+            surface="outline"
             [disabled]="busy()"
             (click)="open.emit(attempt)"
           >
@@ -68,6 +71,9 @@ import { LabAttempt } from '../../models/coding-labs.models';
           @if (attempt.status === 'completed') {
             <button
               mat-button
+              ngxButton
+              motion="none"
+              surface="outline"
               [disabled]="busy()"
               (click)="retry.emit(attempt.labId)"
             >
@@ -91,7 +97,6 @@ import { LabAttempt } from '../../models/coding-labs.models';
         (
           'section-heading',
           'eyebrow',
-          'badge',
           'empty',
           'mini-mark',
           'row-title'

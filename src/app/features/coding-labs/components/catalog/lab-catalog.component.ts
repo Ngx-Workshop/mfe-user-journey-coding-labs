@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { NgxButton, NgxPanel, NgxStatus } from '@tmdjr/ngx-workshop-design-system';
 import {
   LabSummary,
   LabAttempt,
@@ -13,7 +14,7 @@ import {
 @Component({
   selector: 'ngx-lab-catalog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, NgxButton, NgxPanel, NgxStatus],
   template: `
     <div class="lab-ui__section-heading">
       <div>
@@ -39,22 +40,23 @@ import {
     /></label>
     <div class="lab-catalog__grid">
       @for (lab of labs(); track lab.labId) {
-        <article class="lab-catalog__card">
-          <div class="lab-catalog__top">
+        <ngx-panel
+          class="lab-catalog__card"
+          role="article"
+          [attr.aria-label]="lab.title"
+          [heading]="lab.title"
+          [eyebrow]="lab.difficulty || 'Practice'"
+          background="solid"
+        >
+          <div class="lab-catalog__top" ngxPanelHeader>
             <span class="lab-catalog__mark" aria-hidden="true"
               >&#123; &#125;</span
             >
-            <span
-              class="lab-ui__badge"
-              [class.lab-ui__badge--active]="active(lab.labId)"
-              >{{
-                active(lab.labId)
-                  ? 'In progress'
-                  : lab.difficulty || 'Practice'
-              }}</span
-            >
+            @if (active(lab.labId)) {
+              <ngx-status tone="warning" label="In progress" />
+            }
           </div>
-          <h3>{{ lab.title }}</h3>
+          <h3 class="lab-catalog__accessible-heading">{{ lab.title }}</h3>
           <p>
             {{
               lab.summary ||
@@ -66,7 +68,7 @@ import {
               <span>{{ tag }}</span>
             }
           </div>
-          <div class="lab-catalog__footer">
+          <div class="lab-catalog__footer" ngxPanelActions>
             <span>{{
               lab.estimatedMinutes
                 ? lab.estimatedMinutes + ' min'
@@ -74,6 +76,8 @@ import {
             }}</span>
             <button
               mat-flat-button
+              ngxButton
+              motion="none"
               [disabled]="busy()"
               (click)="start.emit(lab.labId)"
             >
@@ -81,7 +85,7 @@ import {
               }}<mat-icon>arrow_forward</mat-icon>
             </button>
           </div>
-        </article>
+        </ngx-panel>
       } @empty {
         <div class="lab-ui__empty">
           <mat-icon>code</mat-icon>
@@ -107,7 +111,7 @@ import {
     `
       @use '../../styles/shared' as ui;
       @include ui.foundation(
-        ('section-heading', 'eyebrow', 'badge', 'empty')
+        ('section-heading', 'eyebrow', 'empty')
       );
       .lab-catalog__search {
         display: flex;
@@ -135,12 +139,16 @@ import {
         gap: 20px;
       }
       .lab-catalog__card {
-        display: flex;
-        flex-direction: column;
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        background: var(--panel);
-        padding: 25px;
+        display: block;
+        min-width: 0;
+      }
+      .lab-catalog__accessible-heading {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       .lab-catalog__top,
       .lab-catalog__footer {
@@ -159,10 +167,6 @@ import {
         color: var(--on-primary-soft);
         font: bold 24px monospace;
       }
-      h3 {
-        margin: 24px 0 12px;
-        font-size: 25px;
-      }
       p {
         font-size: 13px;
         flex: 1;
@@ -176,6 +180,8 @@ import {
         color: var(--muted);
       }
       .lab-catalog__footer {
+        width: 100%;
+        flex-wrap: wrap;
         padding-top: 18px;
         border-top: 1px solid var(--line);
         font-size: 12px;

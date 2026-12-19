@@ -4,6 +4,7 @@ import {
   inject,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
 import { JourneyViewModel } from './journey.view-model';
 import { LabCatalogComponent } from '../../components/catalog/lab-catalog.component';
 import { LabHistoryComponent } from '../../components/history/lab-history.component';
@@ -15,6 +16,7 @@ import { LabResultComponent } from '../../components/result/lab-result.component
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatButtonModule,
+    NgxButton,
     LabCatalogComponent,
     LabHistoryComponent,
     LabRunnerComponent,
@@ -62,13 +64,13 @@ import { LabResultComponent } from '../../components/result/lab-result.component
             This coding lab is no longer published. You can continue
             your workshop or explore other labs.
           </p>
-          <button mat-button (click)="vm.showAllLabs()">
+          <button mat-button ngxButton motion="none" surface="outline" (click)="vm.showAllLabs()">
             Explore all labs
           </button>
         </div>
       } @else {
         @if (vm.labId()) {
-          <button mat-button (click)="vm.showAllLabs()">
+          <button mat-button ngxButton motion="none" surface="outline" (click)="vm.showAllLabs()">
             Explore all labs
           </button>
         }
@@ -85,6 +87,8 @@ import { LabResultComponent } from '../../components/result/lab-result.component
   `,
   styles: [
     `
+      @use '../../styles/shared' as ui;
+      @include ui.commands();
       :host {
         display: block;
       }

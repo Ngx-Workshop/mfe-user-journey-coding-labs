@@ -102,6 +102,34 @@ describe('Coding journey commands', () => {
     request.flush({ ...attempt, code: 'edited', revision: 1 });
     expect(vm.dirty()).toBeFalse();
   });
+  it('guards discovery and workshop return during a write, then retains their exact route payloads', async () => {
+    route.next(convertToParamMap({
+      attempt: attempt._id,
+      returnTo: '/workshops/overview?workshop=w1&page=p1',
+    }));
+    http.expectOne('/api/user-metadata/coding-lab-attempts/attempt').flush(attempt);
+    http.expectOne('/api/coding-labs/published-labs/abc?versionId=version').flush(content);
+    vm.edit('saved solution');
+    vm.save();
+    const save = http.expectOne('/api/user-metadata/coding-lab-attempts/attempt');
+    const router = TestBed.inject(Router);
+    vm.showAllLabs();
+    vm.returnToWorkshop();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    save.flush({ ...attempt, code: 'saved solution', revision: 1 });
+    expect(vm.busy()).toBeFalse();
+    expect(vm.dirty()).toBeFalse();
+    vm.showAllLabs();
+    expect(router.navigate).toHaveBeenCalledOnceWith(['explore'], jasmine.objectContaining({
+      queryParams: { lab: null, view: null, attempt: null, launch: null },
+      queryParamsHandling: 'merge',
+    }));
+    await Promise.resolve();
+    vm.returnToWorkshop();
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/workshops/overview?workshop=w1&page=p1');
+    await Promise.resolve();
+  });
   it('saves edited code before grading and uses the returned revision', () => {
     vm.edit('solution');
     vm.submit();

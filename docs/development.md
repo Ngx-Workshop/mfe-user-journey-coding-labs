@@ -15,6 +15,80 @@ Use Node 22 and the committed lockfile. Preserve Angular/Material 21.1 compatibi
 
 Existing local servers should keep their port/output; use the isolated build during verification. Tests use HTTP doubles. Source has no browser execution fallback or synthetic production catalog.
 
+## Design-system verification
+
+Use the exact official 21.0.11 package and committed lockfile; its four Angular
+peers must remain 21.1.0. The addition was installed with `--ignore-scripts`;
+unrelated optional entries and original lock ordering are retained.
+Run the focused integration and existing route suites:
+
+```sh
+npm test -- --watch=false --browsers=ChromeHeadless --include=../testing/app/design-system.spec.ts --include=../testing/app/app.spec.ts --include=../testing/app/app.routes.spec.ts
+```
+
+The new cases cover actual released palette/Material roles, retained editor
+identity and command disabling, static sample fidelity and persisted result
+code/feedback/retry. The workshop shell's theme integration suite checks scoped
+inheritance, light/dark portals, transparent select dismissal and an unmigrated
+control. HTTP doubles do not prove authenticated federation or server grading.
+
+### Coding-lab command adoption (focused tests verified)
+
+All 12 active Material command template branches now use the public `NgxButton`
+from installed 21.0.11, retaining their existing Material directives and native
+buttons. Motion is disabled; filled actions remain filled and secondary actions
+use the outline surface.
+
+| Area | Commands | Existing behavior retained |
+| --- | --- | --- |
+| Catalog | Start / Resume lab | Original lab ID; busy disables the same button |
+| Workspace | Back, Save progress, Submit solution | Busy guards; dirty/save and trimmed-code/submit guards; editor identity |
+| History | Resume / View result, Retry lab | Original attempt object or lab ID; busy guards |
+| Result | Back to history, Retry lab | Back remains available while busy; retry is disabled |
+| Workshop banner | Return to workshop | Busy guard and original return event |
+| Request status | Refresh labs and history | Refresh-disabled guard, alert and loading announcements |
+| Journey content | Explore all labs (scoped / unavailable) | Original view-model command; busy/unsaved navigation guards remain view-model-owned |
+
+The workshop banner's flex row wraps independently of viewport breakpoints so
+an embedded narrow container does not compress the return command into overflow.
+The two custom view-navigation buttons keep their original styling,
+`aria-current`, native keyboard behavior and events. Search, editor, disclosure
+and design-system-owned code controls are not replaced. Shared command Sass
+allows wrapping without changing these retained controls.
+
+The focused integration tests check actual `NgxButton` and Material instances,
+native button focus/click dispatch, payloads, same-node state changes, error
+recovery and nonempty positive text geometry. Real multi-word and unbroken
+lab/workshop names are supplied through existing inputs in 260px component
+containers, under both light and dark palettes. Command captions are fixed;
+tests do not invent new caption inputs or substitute DOM text.
+
+Export `CHROME_BIN` to the existing loopback-only Chrome wrapper, then run:
+
+```sh
+NG_CLI_ANALYTICS=false ./node_modules/.bin/ng test --watch=false --browsers=ChromeHeadless --source-map=false \
+  --include='../testing/app/design-system.spec.ts' \
+  --include='../testing/app/app.spec.ts' \
+  --include='../testing/app/app.routes.spec.ts' \
+  --include='../testing/app/features/coding-labs/pages/journey/journey.view-model.spec.ts' \
+  --include='../testing/app/features/coding-labs/pages/journey/lab-workspace.view-model.spec.ts'
+```
+
+On 2026-12-19, the exact focused command above passed 45/45 tests with exit 0
+using the existing loopback-only wrapper and ChromeHeadless 159. This is
+standalone synthetic Karma/HTTP-double evidence, not native keyboard or actual
+host/federation parity. Initial failures
+were a test accessing a private published directive field, the compressed
+banner command, and a status expectation including an aria-hidden decorative
+bullet. The fixes retain actual directive/Material instances, status meaning
+and the original nonvacuous geometry assertions.
+
+Synthetic component focus/click dispatch and Angular router tests do not establish trusted browser
+Enter/Space/Tab activation, actual phone media-query behavior, authenticated
+cross-remote continuity or full design-system parity. The unresolved Workshop
+host-target and BrowserServer cleanup failures remain open; its standalone
+failure is not a pass and its browser helper is not rerun for this slice.
+
 ## GitHub Actions
 
 GitHub executes only workflows in [`.github/workflows`](../.github/workflows).

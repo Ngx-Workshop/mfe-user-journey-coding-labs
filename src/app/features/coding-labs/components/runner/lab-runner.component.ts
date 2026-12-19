@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { NgxButton, NgxPanel, NgxStatus, NgxCodeBlock } from '@tmdjr/ngx-workshop-design-system';
 import { marked } from 'marked';
 import {
   LabAttempt,
@@ -16,9 +17,9 @@ import { LabCodeEditorComponent } from '../editor/lab-code-editor.component';
 @Component({
   selector: 'ngx-lab-runner',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, LabCodeEditorComponent],
+  imports: [MatButtonModule, MatIconModule, LabCodeEditorComponent, NgxButton, NgxPanel, NgxStatus, NgxCodeBlock],
   template: `
-    <button mat-button [disabled]="busy()" (click)="back.emit()">
+    <button mat-button ngxButton motion="none" surface="outline" [disabled]="busy()" (click)="back.emit()">
       <mat-icon>arrow_back</mat-icon>Back to labs
     </button>
     <div class="lab-runner__heading">
@@ -29,11 +30,11 @@ import { LabCodeEditorComponent } from '../editor/lab-code-editor.component';
         >
         <h2>{{ attempt().title }}</h2>
       </div>
-      <span class="lab-ui__badge">Your workspace</span>
+      <ngx-status label="Your workspace" />
     </div>
     <div class="lab-runner__workspace">
       <section class="lab-runner__instructions" tabindex="0" aria-label="Challenge instructions">
-        <span class="lab-ui__eyebrow">THE CHALLENGE</span>
+        <ngx-panel heading="The challenge" eyebrow="Instructions" background="solid">
         <div
           class="lab-runner__markdown"
           [innerHTML]="prompt()"
@@ -45,12 +46,11 @@ import { LabCodeEditorComponent } from '../editor/lab-code-editor.component';
           >.
         </p>
         @for (test of content().sampleTests; track $index) {
-          <div class="lab-runner__sample">
-            <strong>{{ test.name }}</strong>
-            <pre>
-Input: {{ json(test.input) }}
-Expected: {{ json(test.expected) }}</pre>
-          </div>
+          <ngx-code-block
+            class="lab-runner__sample"
+            [label]="test.name"
+            [code]="'Input: ' + json(test.input) + '\\nExpected: ' + json(test.expected)"
+          />
         }
         @if (content().hints.length) {
           <details>
@@ -60,17 +60,17 @@ Expected: {{ json(test.expected) }}</pre>
             }
           </details>
         }
+        </ngx-panel>
       </section>
-      <section class="lab-runner__solution">
+      <ngx-panel class="lab-runner__solution" heading="Your solution" eyebrow="Workspace" background="solid">
         <div class="lab-runner__editor-heading">
-          <h3>Your solution</h3>
-          <span>{{
+          <ngx-status [tone]="dirty() ? 'warning' : 'success'" [label]="
             dirty()
               ? 'Unsaved changes'
               : saved()
                 ? 'Progress saved'
                 : 'Saved progress'
-          }}</span>
+          " />
         </div>
         <ngx-lab-code-editor
           [code]="code()"
@@ -86,6 +86,9 @@ Expected: {{ json(test.expected) }}</pre>
         <div class="lab-runner__actions">
           <button
             mat-button
+            ngxButton
+            motion="none"
+            surface="outline"
             [disabled]="busy() || !dirty()"
             (click)="save.emit()"
           >
@@ -93,6 +96,8 @@ Expected: {{ json(test.expected) }}</pre>
           </button>
           <button
             mat-flat-button
+            ngxButton
+            motion="none"
             [disabled]="busy() || !code().trim()"
             (click)="submit.emit()"
           >
@@ -104,13 +109,13 @@ Expected: {{ json(test.expected) }}</pre>
           Submitting saves your code and finishes this attempt. You
           can retry afterward.
         </p>
-      </section>
+      </ngx-panel>
     </div>
   `,
   styles: [
     `
       @use '../../styles/shared' as ui;
-      @include ui.foundation(('eyebrow', 'badge'));
+      @include ui.foundation(('eyebrow'));
       .lab-runner__heading {
         display: flex;
         justify-content: space-between;
@@ -134,10 +139,6 @@ Expected: {{ json(test.expected) }}</pre>
       .lab-runner__instructions,
       .lab-runner__solution {
         min-width: 0;
-        padding: 25px;
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        background: var(--panel);
       }
       .lab-runner__markdown {
         line-height: 1.75;
@@ -151,17 +152,9 @@ Expected: {{ json(test.expected) }}</pre>
         font-size: 13px;
         margin-bottom: 15px;
       }
-      pre {
-        overflow: auto;
-        font-size: 12px;
-        line-height: 1.7;
-      }
       .lab-runner__sample {
-        padding: 15px;
+        display: block;
         margin: 12px 0;
-        background: var(--soft);
-        border-radius: 12px;
-        font-size: 13px;
       }
       details {
         padding: 16px 0;
@@ -177,12 +170,12 @@ Expected: {{ json(test.expected) }}</pre>
         align-items: baseline;
         gap: 14px;
       }
-      .lab-runner__editor-heading span {
-        color: var(--muted);
-        font-size: 11px;
+      .lab-runner__editor-heading {
+        margin-bottom: 14px;
       }
       .lab-runner__actions {
         display: flex;
+        flex-wrap: wrap;
         justify-content: flex-end;
         gap: 12px;
         margin: 20px 0;
@@ -195,10 +188,6 @@ Expected: {{ json(test.expected) }}</pre>
       @media (max-width: 600px) {
         .lab-runner__heading {
           flex-wrap: wrap;
-        }
-        .lab-runner__solution,
-        .lab-runner__instructions {
-          padding: 18px;
         }
       }
     `,
