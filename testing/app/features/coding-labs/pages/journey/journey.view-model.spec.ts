@@ -297,7 +297,7 @@ describe('Coding journey commands', () => {
       .flush(content);
   }
   for (const passed of [true, false])
-    it(`returns to the workshop after a completed submission (passed=${passed})`, () => {
+    it(`shows results after a completed workshop submission (passed=${passed})`, () => {
       launchFromWorkshop();
       const confirmLeave = spyOn(window, 'confirm');
       vm.edit('solution');
@@ -325,16 +325,14 @@ describe('Coding journey commands', () => {
             results: [],
           },
         });
-      expect(
-        TestBed.inject(Router).navigateByUrl
-      ).toHaveBeenCalledOnceWith(
-        '/workshops/overview?workshop=w1&page=p1',
-        { replaceUrl: true }
-      );
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['results', attempt._id], jasmine.objectContaining({ queryParamsHandling: 'merge', replaceUrl: true }));
+      expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
+      vm.returnToWorkshop();
+      expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledOnceWith('/workshops/overview?workshop=w1&page=p1');
       expect(vm.canLeave()).toBeTrue();
       expect(confirmLeave).not.toHaveBeenCalled();
     });
-  it('stays in the assignment on submit failure and returns only after a successful retry', () => {
+  it('stays in the assignment on submit failure and shows results after a successful retry', () => {
     launchFromWorkshop();
     vm.submit();
     http
@@ -342,18 +340,15 @@ describe('Coding journey commands', () => {
         '/api/user-metadata/coding-lab-attempts/attempt/submit'
       )
       .flush({}, { status: 503, statusText: 'Offline' });
-    expect(
-      TestBed.inject(Router).navigateByUrl
-    ).not.toHaveBeenCalled();
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
     vm.submit();
     http
       .expectOne(
         '/api/user-metadata/coding-lab-attempts/attempt/submit'
       )
       .flush({ ...attempt, status: 'completed' });
-    expect(
-      TestBed.inject(Router).navigateByUrl
-    ).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['results', attempt._id], jasmine.objectContaining({ queryParamsHandling: 'merge', replaceUrl: true }));
+    expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
   });
   it('does not return after saving code or after a noncompleted submission response', () => {
     launchFromWorkshop();

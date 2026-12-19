@@ -19,8 +19,7 @@ import { MatIconModule } from '@angular/material/icon';
       <div>
         <span>WORKSHOP ACTIVITY</span><strong>{{ name() }}</strong>
         <p>
-          Your place in the workshop is kept. After you submit, you’ll
-          return to your workshop automatically.
+          Your place in the workshop is kept. Review your result after submitting, then return to your workshop when you're ready.
         </p>
       </div>
       <button

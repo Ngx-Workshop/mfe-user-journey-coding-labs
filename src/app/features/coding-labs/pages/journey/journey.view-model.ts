@@ -138,20 +138,14 @@ export class JourneyViewModel {
       .subscribe();
     this.workspace.outcomes
       .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe(({ kind, attempt, workshop }) => {
+      .subscribe(({ kind, attempt }) => {
         if (kind === 'start') {
           this.navigateToAttempt(attempt);
         } else if (
           kind === 'submit' &&
           attempt.status === 'completed'
         ) {
-          if (workshop && this.returnTo() === workshop) {
-            void this.router.navigateByUrl(workshop, {
-              replaceUrl: true,
-            });
-          } else {
-            this.navigateToAttempt(attempt, true);
-          }
+          this.navigateToAttempt(attempt, true);
         }
       });
     effect(() => {

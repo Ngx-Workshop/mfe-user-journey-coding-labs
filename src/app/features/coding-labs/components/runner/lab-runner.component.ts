@@ -32,7 +32,7 @@ import { LabCodeEditorComponent } from '../editor/lab-code-editor.component';
       <span class="lab-ui__badge">Your workspace</span>
     </div>
     <div class="lab-runner__workspace">
-      <section class="lab-runner__instructions">
+      <section class="lab-runner__instructions" tabindex="0" aria-label="Challenge instructions">
         <span class="lab-ui__eyebrow">THE CHALLENGE</span>
         <div
           class="lab-runner__markdown"
@@ -123,6 +123,14 @@ Expected: {{ json(test.expected) }}</pre>
         grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
         gap: 26px;
       }
+      @media (min-width: 901px) {
+        .lab-runner__instructions {
+          max-height: 70vh;
+          overflow-y: auto;
+          align-self: start;
+        }
+      }
+
       .lab-runner__instructions,
       .lab-runner__solution {
         min-width: 0;
