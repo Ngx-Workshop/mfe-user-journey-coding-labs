@@ -7,13 +7,14 @@ import {
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { NgxButton, NgxPanel, NgxStatus, NgxCodeBlock } from '@tmdjr/ngx-workshop-design-system';
 import { LabAttempt } from '../../models/coding-labs.models';
 @Component({
   selector: 'ngx-lab-result',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule],
+  imports: [DatePipe, MatButtonModule, MatIconModule, NgxButton, NgxPanel, NgxStatus, NgxCodeBlock],
   template: `
-    <button mat-button (click)="back.emit()">
+    <button mat-button ngxButton motion="none" surface="outline" (click)="back.emit()">
       <mat-icon>arrow_back</mat-icon>Back to history
     </button>
     <section class="lab-result__summary">
@@ -45,6 +46,8 @@ import { LabAttempt } from '../../models/coding-labs.models';
       </p>
       <button
         mat-flat-button
+        ngxButton
+        motion="none"
         [disabled]="busy()"
         (click)="retry.emit(attempt().labId)"
       >
@@ -56,24 +59,17 @@ import { LabAttempt } from '../../models/coding-labs.models';
       </p>
     </section>
     <div class="lab-result__details">
-      <section class="lab-result__panel">
-        <h3>Your submitted solution</h3>
-        <pre tabindex="0" aria-label="Submitted solution code">{{
-          attempt().code
-        }}</pre>
-      </section>
-      <section class="lab-result__panel">
-        <h3>Sample test feedback</h3>
+      <ngx-panel class="lab-result__panel" heading="Your submitted solution" eyebrow="Saved attempt" background="solid">
+        <ngx-code-block label="Submitted solution" [code]="attempt().code" />
+      </ngx-panel>
+      <ngx-panel class="lab-result__panel" heading="Sample test feedback" eyebrow="Result" background="solid">
         @for (test of attempt().result?.results || []; track $index) {
           <div class="lab-result__test">
             <strong>{{ test.name }}</strong
-            ><span
-              class="lab-ui__badge"
-              [class.lab-ui__badge--success]="
-                test.status === 'passed'
-              "
-              >{{ test.status }}</span
-            >
+            ><ngx-status
+              [tone]="test.status === 'passed' ? 'success' : 'error'"
+              [label]="test.status"
+            />
             @if (test.message) {
               <p>{{ test.message }}</p>
             }
@@ -83,13 +79,13 @@ import { LabAttempt } from '../../models/coding-labs.models';
           Totals include hidden tests. Hidden inputs and expected
           answers remain private.
         </p>
-      </section>
+      </ngx-panel>
     </div>
   `,
   styles: [
     `
       @use '../../styles/shared' as ui;
-      @include ui.foundation(('eyebrow', 'badge'));
+      @include ui.foundation(('eyebrow'));
       .lab-result__summary {
         text-align: center;
         padding: 40px 24px;
@@ -125,14 +121,6 @@ import { LabAttempt } from '../../models/coding-labs.models';
       }
       .lab-result__panel {
         min-width: 0;
-        border: 1px solid var(--line);
-        border-radius: 18px;
-        padding: 24px;
-        background: var(--panel);
-      }
-      pre {
-        overflow: auto;
-        font: 13px/1.7 monospace;
       }
       .lab-result__test {
         display: flex;

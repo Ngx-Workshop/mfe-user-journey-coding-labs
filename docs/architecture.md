@@ -14,6 +14,35 @@ CodeMirror owns only the editor view, emits code changes and releases resources 
 
 Preserved named/default App, named Routes, ./Component, ./Routes, remoteEntry.js, mfe-user-journey-coding-labs identity and Angular 21.1 shared compatibility. Standalone bootstrap renders a lightweight RouterOutlet root; appConfig provides HttpClient and Router; federated consumers use host providers/session interceptors/theme. Existing production webpack concatenation repair remains. No remote nesting.
 
+### Design-system slice
+
+The official `@tmdjr/ngx-workshop-design-system` 21.0.11 package peers exactly
+with Angular/Common/CDK/Material 21.1.0 and shares that exact version with the
+host. Standalone global Sass emits `theme()` once, replacing the Azure theme;
+federation exposes App/Routes, not standalone bootstrap/global styles.
+Catalog, instructions, solution and result panels use `NgxPanel`; progress
+labels use `NgxStatus`; static samples and persisted code use `NgxCodeBlock`.
+The editable CodeMirror view, hero/pause artwork, routes, guards, drafts,
+save-before-grade transaction and persistent submission feedback remain intact.
+
+App's outer `ngx-learner-theme` host and inner `ngx-design-system` scope are
+intentionally separate. Dark workshop scopes use the released Neon token mixin;
+light scopes resolve semantic colors from the inherited Material theme on the
+outer element before applying the released Material adapter on the inner scope.
+This avoids circular CSS variables and
+does not promote a new global Material theme. Standalone uses the actual eleven
+packaged palettes; the legacy host retains inherited colors with light/dark
+schemes. Exact Storybook family palettes in that host remain a theme-ownership
+blocker: 21.0.11 has no public semantic-palette-only or `theme-scope()` mixin.
+Do not copy private palette implementations or load the remote's global theme
+into the shell. A full shell root migration requires broad remote regressions.
+
+Future CDK overlays must mark their panel `ngx-design-system-overlay`
+(selects also `ngx-select-panel`) and modal backdrop `ngx-design-system-backdrop`.
+The shell supplies scoped portal policy on public CDK hooks; transparent
+menu/select dismissal backdrops stay transparent. No overlay behavior or
+editor implementation is replaced by this slice.
+
 ## Browser contracts
 
 All requests use credentials and gateway paths; no production service address is embedded.

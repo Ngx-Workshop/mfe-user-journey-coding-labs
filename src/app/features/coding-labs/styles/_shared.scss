@@ -1,6 +1,16 @@
 @use 'sass:list';
 
+@mixin commands() {
+  button[ngxButton] {
+    height: auto;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 @mixin foundation($elements: ()) {
+  @include commands();
   :host {
     display: block;
     color: var(--ink);
@@ -104,6 +114,7 @@
   @if list.index($elements, 'row-title') {
     .lab-ui__row-title strong {
       font-size: 14px;
+      overflow-wrap: anywhere;
     }
   }
   @if list.index($elements, 'row-title') {

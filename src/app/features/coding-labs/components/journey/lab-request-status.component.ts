@@ -7,11 +7,12 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
 
 @Component({
   selector: 'ngx-lab-request-status',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, NgxButton],
   template: `
     @if (loading()) {
       <div class="lab-journey__loading" role="status">
@@ -30,6 +31,9 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
           <p>{{ error() }}</p>
           <button
             mat-button
+            ngxButton
+            motion="none"
+            surface="outline"
             [disabled]="refreshDisabled()"
             (click)="refresh.emit()"
           >
@@ -41,6 +45,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
   `,
   styles: [
     `
+      @use '../../styles/shared' as ui;
+      @include ui.commands();
       :host {
         display: block;
       }
@@ -66,6 +72,10 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
       }
       .lab-journey__error p {
         line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+      .lab-journey__error > div {
+        min-width: 0;
       }
     `,
   ],

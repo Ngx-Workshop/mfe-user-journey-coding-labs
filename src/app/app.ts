@@ -19,6 +19,7 @@ import { JourneyViewModel } from './features/coding-labs/pages/journey/journey.v
 import { JourneyContentComponent } from './features/coding-labs/pages/journey/journey-content.component';
 @Component({
   selector: 'mfe-user-journey-coding-labs',
+  host: { class: 'ngx-learner-theme' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [JourneyViewModel, LabWorkspaceViewModel],
   imports: [
@@ -29,7 +30,7 @@ import { JourneyContentComponent } from './features/coding-labs/pages/journey/jo
     JourneyContentComponent,
   ],
   template: `
-    <div class="lab-journey__journey">
+    <div class="lab-journey__journey ngx-design-system">
       @if (
         vm.view() !== 'attempt' &&
         vm.view() !== 'result' &&
@@ -85,6 +86,9 @@ import { JourneyContentComponent } from './features/coding-labs/pages/journey/jo
         display: block;
         min-width: 0;
         width: 100%;
+        font-family: var(--ngx-font-body);
+      }
+      .lab-journey__journey {
         color: var(--ink);
         --ink: var(--mat-sys-on-surface);
         --muted: var(--mat-sys-on-surface-variant);
@@ -100,13 +104,11 @@ import { JourneyContentComponent } from './features/coding-labs/pages/journey/jo
         --on-tertiary-soft: var(--mat-sys-on-tertiary-container);
         --error-soft: var(--mat-sys-error-container);
         --on-error-soft: var(--mat-sys-on-error-container);
-        font-family: 'Roboto', sans-serif;
+        min-height: 100%;
+        background: var(--ngx-color-canvas);
       }
       * {
         box-sizing: border-box;
-      }
-      .lab-journey__journey {
-        min-height: 100%;
       }
       main {
         max-width: 1340px;
