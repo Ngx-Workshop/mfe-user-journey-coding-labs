@@ -1,30 +1,11 @@
-import {
-  DestroyRef,
-  Injectable,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  EMPTY,
-  Subject,
-  catchError,
-  defer,
-  exhaustMap,
-  finalize,
-  tap,
-} from 'rxjs';
+import { EMPTY, Subject, catchError, defer, exhaustMap, finalize, tap } from 'rxjs';
 import { CodingLabsStore } from '../../state/coding-labs.store';
-import {
-  LabAttempt,
-  PublishedLab,
-} from '../../models/coding-labs.models';
+import { LabAttempt, PublishedLab, LabPhase } from '../../models/coding-labs.models';
 import { labError } from '../../utils/lab-error';
 
-type Command =
-  | { kind: 'start'; labId: string }
-  | { kind: 'save' | 'submit'; workshop: string | null };
+type Command = { kind: 'start'; labId: string } | { kind: 'save' | 'submit'; workshop: string | null };
 interface WorkspaceOutcome {
   kind: Command['kind'];
   attempt: LabAttempt;
@@ -47,17 +28,22 @@ export class LabWorkspaceViewModel {
   readonly code = this.codeState.asReadonly();
   private readonly savedState = signal(false);
   readonly saved = this.savedState.asReadonly();
+  private readonly phaseState = signal<LabPhase | null>(null);
+  readonly phase = this.phaseState.asReadonly();
+  private readonly failureState = signal<LabPhase | null>(null);
+  readonly hasCommandError = computed(() => !!this.failureState());
+  // A grading error describes the saved revision. A save error describes unsaved edits.
+  readonly failure = computed(() => {
+    const failed = this.failureState();
+    return failed === (this.dirty() ? 'save' : 'submit') ? failed : null;
+  });
   private readonly detailErrorState = signal('');
   readonly detailError = this.detailErrorState.asReadonly();
   private readonly detailLoadingState = signal(false);
   readonly detailLoading = this.detailLoadingState.asReadonly();
   readonly dirty = computed(() => {
     const attempt = this.attempt();
-    return (
-      !!attempt &&
-      attempt.status !== 'completed' &&
-      this.code() !== attempt.code
-    );
+    return !!attempt && attempt.status !== 'completed' && this.code() !== attempt.code;
   });
 
   constructor() {
@@ -83,8 +69,9 @@ export class LabWorkspaceViewModel {
               );
           }
           const attempt = this.attempt();
-          if (!attempt || attempt.status === 'completed')
-            return EMPTY;
+          if (!attempt || attempt.status === 'completed') return EMPTY;
+          this.failureState.set(null);
+          this.phaseState.set(command.kind === 'submit' && !this.dirty() ? 'submit' : 'save');
           const request =
             command.kind === 'submit'
               ? this.store.saveAndSubmit(attempt, this.code())
@@ -94,8 +81,13 @@ export class LabWorkspaceViewModel {
                 });
           return request.pipe(
             tap((progress) => {
-              if (!progress || this.attempt()?._id !== progress._id)
+              if (!progress) {
+                this.failureState.set(this.phase());
                 return;
+              }
+              if (this.attempt()?._id !== progress._id) return;
+              if (command.kind === 'submit' && progress.status === 'in-progress')
+                this.phaseState.set('submit');
               this.attemptState.set(progress);
               this.drafts.delete(progress._id);
               this.savedState.set(true);
@@ -104,7 +96,8 @@ export class LabWorkspaceViewModel {
                 attempt: progress,
                 workshop: command.workshop,
               });
-            })
+            }),
+            finalize(() => this.phaseState.set(null))
           );
         }),
         takeUntilDestroyed(inject(DestroyRef))
@@ -116,10 +109,10 @@ export class LabWorkspaceViewModel {
   load(id: string | null) {
     return defer(() => {
       const previous = this.attempt();
-      if (previous && this.dirty())
-        this.drafts.set(previous._id, this.code());
+      if (previous && this.dirty()) this.drafts.set(previous._id, this.code());
       this.attemptState.set(null);
       this.contentState.set(null);
+      this.failureState.set(null);
       this.detailErrorState.set('');
       this.savedState.set(false);
       this.detailLoadingState.set(!!id);
@@ -128,9 +121,7 @@ export class LabWorkspaceViewModel {
         tap(({ attempt, content }) => {
           this.attemptState.set(attempt);
           this.contentState.set(content);
-          this.codeState.set(
-            this.drafts.get(attempt._id) ?? attempt.code
-          );
+          this.codeState.set(this.drafts.get(attempt._id) ?? attempt.code);
         }),
         catchError((error) => {
           this.detailErrorState.set(labError(error));

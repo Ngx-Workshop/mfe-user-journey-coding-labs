@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -16,10 +11,7 @@ import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
   template: `
     @if (loading()) {
       <div class="lab-journey__loading" role="status">
-        <mat-progress-bar
-          mode="indeterminate"
-          aria-label="Loading coding labs"
-        />
+        <mat-progress-bar mode="indeterminate" aria-label="Loading coding labs" />
         <p>Getting your coding journey ready…</p>
       </div>
     }
@@ -37,7 +29,7 @@ import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
             [disabled]="refreshDisabled()"
             (click)="refresh.emit()"
           >
-            Refresh labs and history
+            Try again
           </button>
         </div>
       </div>
@@ -64,7 +56,8 @@ import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
         display: flex;
         gap: 15px;
         padding: 20px;
-        border-radius: 14px;
+        border-radius: var(--radius);
+        border: var(--rule);
         background: var(--error-soft);
         color: var(--on-error-soft);
         margin-bottom: 22px;

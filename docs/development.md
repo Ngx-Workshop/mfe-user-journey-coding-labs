@@ -23,7 +23,22 @@ builder on the same Webpack instance. When updating the pins, verify that
 production emits both `remoteEntry.js` and `3rdpartylicenses.txt` with license
 extraction enabled.
 
-## Design-system verification
+## Academy and Rewind verification — 2026-12-21
+
+Design-system 21.0.13 supports both families in light and dark modes.
+Run the full suite and verification build above. Check the emitted remote entry,
+license file and all 24 SVGs against `public/coding-labs/`. Review Explore,
+History, Challenge, Your solution and Results at desktop and phone widths.
+Test save and leave with a failed save, then retry using the retained draft.
+
+All 63 tests passed in Chrome 159 attached to a loopback Karma server
+(`ng test --karma-config=/tmp/labs-karma.cjs --watch=true --progress=false`).
+The temporary launcher allowed manual browser capture. Use the standard
+headless command above for CI. Both TypeScript projects, the architecture
+check and the production build passed. See the [handoff](../specs/008-coding-labs-designs/handoff.md)
+for coverage and remaining hosted checks.
+
+## Historical design-system verification — 21.0.11
 
 Use the exact official 21.0.11 package and committed lockfile; its four Angular
 peers must remain 21.1.0. The addition was installed with `--ignore-scripts`;

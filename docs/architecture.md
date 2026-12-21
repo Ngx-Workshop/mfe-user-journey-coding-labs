@@ -1,6 +1,6 @@
 # Learner coding labs architecture
 
-Updated 2026-10-11. This remote owns published lab discovery, a coding workspace, saved progress, server-scored results, history and retry. Authoring remains in mfe-user-journey-admin-coding-labs. Coding service owns challenge definitions and grading; user metadata owns authenticated attempt persistence.
+Updated 2026-12-21. This remote owns published lab discovery, a coding workspace, saved progress, server-scored results, history and retry. Authoring remains in mfe-user-journey-admin-coding-labs. Coding service owns challenge definitions and grading; user metadata owns authenticated attempt persistence.
 
 ## Source map and flow
 
@@ -14,34 +14,23 @@ CodeMirror owns only the editor view, emits code changes and releases resources 
 
 Preserved named/default App, named Routes, ./Component, ./Routes, remoteEntry.js, mfe-user-journey-coding-labs identity and Angular 21.1 shared compatibility. Standalone bootstrap renders a lightweight RouterOutlet root; appConfig provides HttpClient and Router; federated consumers use host providers/session interceptors/theme. Existing production webpack concatenation repair remains. No remote nesting.
 
-### Design-system slice
+### Academy and Rewind
 
-The official `@tmdjr/ngx-workshop-design-system` 21.0.11 package peers exactly
-with Angular/Common/CDK/Material 21.1.0 and shares that exact version with the
-host. Standalone global Sass emits `theme()` once, replacing the Azure theme;
-federation exposes App/Routes, not standalone bootstrap/global styles.
-Catalog, instructions, solution and result panels use `NgxPanel`; progress
-labels use `NgxStatus`; static samples and persisted code use `NgxCodeBlock`.
-The editable CodeMirror view, hero/pause artwork, routes, guards, drafts,
-save-before-grade transaction and persistent submission feedback remain intact.
+The shell provides the active `data-ngx-theme` and owns the logo and theme switch.
+Standalone starts in Academy light. The remote uses design-system 21.0.13
+with Angular Material 21.1.0. App scopes shared control overrides to
+`.lab-journey__journey`. LabHeroComponent replaces the animated shared hero
+from [006](../specs/006-shared-hero/handoff.md) with a start or resume action.
+LabHeroArtComponent uses the themed Figma illustrations. The 24 local SVGs
+under `public/coding-labs` resolve against the Webpack public path so a
+federated page requests them from the remote.
 
-App's outer `ngx-learner-theme` host and inner `ngx-design-system` scope are
-intentionally separate. Dark workshop scopes use the released Neon token mixin;
-light scopes resolve semantic colors from the inherited Material theme on the
-outer element before applying the released Material adapter on the inner scope.
-This avoids circular CSS variables and
-does not promote a new global Material theme. Standalone uses the actual eleven
-packaged palettes; the legacy host retains inherited colors with light/dark
-schemes. Exact Storybook family palettes in that host remain a theme-ownership
-blocker: 21.0.11 has no public semantic-palette-only or `theme-scope()` mixin.
-Do not copy private palette implementations or load the remote's global theme
-into the shell. A full shell root migration requires broad remote regressions.
-
-Future CDK overlays must mark their panel `ngx-design-system-overlay`
-(selects also `ngx-select-panel`) and modal backdrop `ngx-design-system-backdrop`.
-The shell supplies scoped portal policy on public CDK hooks; transparent
-menu/select dismissal backdrops stay transparent. No overlay behavior or
-editor implementation is replaced by this slice.
+The catalog combines search and in-progress filtering before pagination.
+It displays four labs per page or two at widths up to 760px. History keeps
+prior attempts accessible. The workspace preserves CodeMirror across mobile
+pane switches. Save and submission failures have separate retry states.
+The native exit dialog offers continued editing, discard or save and leave.
+An unsuccessful save keeps the draft open. Browser exits retain the guard.
 
 ## Browser contracts
 
@@ -71,15 +60,18 @@ Deployment directory remains /opt/mfe-remotes/mfe-user-journey-coding-labs. Sour
 
 See [003 continuity](../specs/003-workshop-continuity/handoff.md). Workshop reader route is `/workshops/overview`, matching its executable Routes. Activities accept `returnTo` (validated to that reader route and workshop/page query keys) and `workshopName`. Assessments accept an exact `test` definition ID; labs accept an exact published `lab` ID. Activity navigation merges query context; return reloads the server catalog and restores the lesson. No automatic starts or altered completion policy. Host Router owns cross-remote navigation; no nested remotes.
 
-### Automatic workshop return
-Workshop context now returns automatically on confirmed assignment submission: assessment finish or a completed coding-lab submit response. Return uses the validated workshop/page destination with replaceUrl. Save-only, failures and historical loads keep their current views; ordinary result navigation remains for assignments without workshop context. Workshop return reloads authoritative progress. Learner copy explains the automatic return.
+### Return from a lab
+
+A successful submission opens the result with the validated workshop context
+intact. Learners can inspect sample feedback and their submitted code before
+using Return to workshop. The reader reloads progress from the server.
 
 ### Direct workshop assignment links
-Explicit resource links include `launch=direct`. After authoritative catalog/history loading, the scoped activity VM starts or resumes the exact eligible resource once, removes launch on internal navigation, and preserves returnTo/workshopName. Assessment completed references open saved results. Missing/locked resources and failed starts do not loop; explicit Refresh retries. This supersedes discovery-only entry for workshop assignment links. Ordinary discovery and placement remain available.
+Explicit resource links include `launch=direct`. After authoritative catalog/history loading, the scoped activity VM starts or resumes the exact eligible resource once, removes launch on internal navigation, and preserves returnTo/workshopName. Assessment completed references open saved results. Missing/locked resources and failed starts do not loop; Try again retries failed requests. This supersedes discovery-only entry for workshop assignment links. Ordinary discovery and placement remain available.
 
 ## Journey routing — 2026-10-11
 
-See [004 routing](../specs/004-journey-routing/handoff.md). Empty entry defaults to explore; hello-world is only a compatibility redirect. Host consumers should mount the exported Routes beneath coding-labs (or another prefix). App remains the exposed/default journey component and renders route data, while standalone bootstrap uses JourneyRootComponent. Components mounted directly without the exported routes must provide equivalent view data and attemptId params. Query parameters carry lab filters and workshop context, not journey state. Loading/error stay on the requested route with Refresh recovery. No API or federation export changed.
+See [004 routing](../specs/004-journey-routing/handoff.md). Empty entry defaults to explore; hello-world is only a compatibility redirect. Host consumers should mount the exported Routes beneath coding-labs (or another prefix). App remains the exposed/default journey component and renders route data, while standalone bootstrap uses JourneyRootComponent. Components mounted directly without the exported routes must provide equivalent view data and attemptId params. Query parameters carry lab filters and workshop context, not journey state. Loading/error stay on the requested route with Try again recovery. No API or federation export changed.
 
 
 ## MVVM quality refactor — 2026-10-11
@@ -102,20 +94,10 @@ workspace commands use exhaustMap plus shared busy checks; subscriptions end wit
 DestroyRef/takeUntilDestroyed. Reading saved progress before grading preserves the
 revision on grade failure. Loading resets in the subscribed read after cancellation.
 
-All component HTML/SCSS is inline, BEM classes and theme tokens remain, and all
-components are under 230 lines (App: 188; largest: catalog, 217). The 269-line
-journey VM is routing/workshop policy, not a component-size exception. The checker
-now rejects presentation imports of data/view models, reverse data dependencies,
-UI dependencies in API/state and root-provided view models. It is a lightweight
-source check, not a full semantic dependency graph.
-
-## Shared hero — 2026-10-12
-
-LabHeroComponent is a content/theme adapter around NgxHero from shared headers
-21.0.3. LabHeroBackgroundComponent owns rising translucent bubbles; LabHeroArtComponent owns
-a glass test-tube rack with colored liquids and bubbling reactions. They project into heroBackground/heroArt slots and
-consume the inherited animation-play-state property, with reduced-motion support.
-NgxHero owns typography, responsive layout, decorative semantics and pause state.
-No API/store/VM dependencies were added to these presentation components. The
-consumer uses a checked-in vendor archive; no sibling source or new federation
-singleton is required. See [006 handoff](../specs/006-shared-hero/handoff.md).
+Templates and styles remain inline. Four components exceed the 230-line
+review threshold. Catalog owns filtering and pagination, history owns attempt
+grouping and progress, runner coordinates the two panes and command state,
+and result combines score, sample feedback and saved code. Each keeps its
+responsive CSS with its template. Lab rows, illustrations, challenge content,
+the editor and the leave dialog are separate components. Network requests and
+navigation remain outside presentation components.

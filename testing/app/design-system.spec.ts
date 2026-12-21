@@ -120,7 +120,7 @@ describe('Coding-lab design-system integration', () => {
     expect(host.textContent).toContain('Start lab');
     host.style.width = '260px';
     const start = spyOn(fixture.componentInstance.start, 'emit');
-    const button = host.querySelector<HTMLButtonElement>('button')!;
+    const button = host.querySelector<HTMLButtonElement>('article button')!;
     expect(button.disabled).toBeFalse();
     button.focus();
     expect(document.activeElement).toBe(button);
@@ -129,19 +129,19 @@ describe('Coding-lab design-system integration', () => {
     fixture.componentRef.setInput('attempts', [attempt]);
     fixture.detectChanges();
     expect(host.textContent?.match(/intro/g)?.length).toBe(1);
-    expect(host.textContent?.match(/In progress/g)?.length).toBe(1);
+    expect(host.querySelector('article')?.textContent?.match(/In progress/g)?.length).toBe(1);
     expect(host.textContent).toContain('Resume lab');
-    expect(host.querySelector('button')).toBe(button);
+    expect(host.querySelector('article button')).toBe(button);
     button.click();
     expect(start.calls.allArgs()).toEqual([[lab.labId], [lab.labId]]);
-    for (const theme of ['neon', 'light']) {
+    for (const theme of ['academy-light', 'academy-dark', 'rewind-light', 'rewind-dark']) {
       document.documentElement.setAttribute('data-ngx-theme', theme);
       for (const title of longNames) {
         fixture.componentRef.setInput('labs', [{ ...lab, title }]);
         fixture.detectChanges();
         await fixture.whenStable();
-        expect(host.querySelector('ngx-panel')?.getAttribute('aria-label')).toBe(title);
-        expectTextFits(host, host.querySelector<HTMLElement>('mat-card-title')!);
+        expect(host.querySelector('article')?.getAttribute('aria-label')).toBe(title);
+        expectTextFits(host, host.querySelector<HTMLElement>('h3')!);
         expectCommand(fixture, button);
       }
     }
@@ -157,12 +157,12 @@ describe('Coding-lab design-system integration', () => {
     expect(host.textContent?.match(/Practice/g)?.length).toBe(1);
     fixture.componentRef.setInput('busy', false);
     fixture.detectChanges();
-    expect(host.querySelector('button')).toBe(button);
+    expect(host.querySelector('article button')).toBe(button);
     expect(button.disabled).toBeFalse();
     expect(button.textContent).toContain('Start lab');
     fixture.componentRef.setInput('labs', []);
     fixture.detectChanges();
-    expect(host.querySelector('button')).toBeNull();
+    expect(host.querySelector('article button')).toBeNull();
     expect(host.textContent).toContain('New challenges are on their way');
   });
 
@@ -180,16 +180,13 @@ describe('Coding-lab design-system integration', () => {
     const host: HTMLElement = fixture.nativeElement;
     const editor = host.querySelector('.cm-editor');
     expect(editor).toBeTruthy();
-    expect(host.querySelectorAll('ngx-panel').length).toBe(2);
-    const sample = fixture.debugElement.query(By.directive(NgxCodeBlock)).componentInstance as NgxCodeBlock;
-    expect(sample.code()).toBe('Input: [1,2]\nExpected: 3');
+    expect(host.querySelectorAll('td')[0].textContent).toContain('solve([1,2])');
+    expect(host.querySelectorAll('td')[1].textContent).toContain('3');
     const instructions = host.querySelector<HTMLElement>('[aria-label="Challenge instructions"]')!;
     expect(instructions.tabIndex).toBe(0);
     instructions.focus();
     expect(document.activeElement).toBe(instructions);
-    const sampleRegion = host.querySelector<HTMLElement>('ngx-code-block pre')!;
-    expect(sampleRegion.tabIndex).toBe(0);
-    expect(sampleRegion.getAttribute('aria-label')).toBe('Example code');
+    expect(host.querySelector('table')?.getAttribute('aria-label')).toBe('Sample tests');
     const save = spyOn(fixture.componentInstance.save, 'emit');
     const submit = spyOn(fixture.componentInstance.submit, 'emit');
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('button'));
@@ -198,14 +195,14 @@ describe('Coding-lab design-system integration', () => {
     const backButton = buttons.find(button => button.textContent?.includes('Back to labs'))!;
     const back = spyOn(fixture.componentInstance.back, 'emit');
     host.style.width = '260px';
-    for (const theme of ['neon', 'light']) {
+    for (const theme of ['academy-light', 'academy-dark', 'rewind-light', 'rewind-dark']) {
       document.documentElement.setAttribute('data-ngx-theme', theme);
       for (const title of longNames) {
         fixture.componentRef.setInput('attempt', { ...attempt, title });
         fixture.detectChanges();
         await fixture.whenStable();
-        expect(host.querySelector('h2')?.textContent).toBe(title);
-        expectTextFits(host, host.querySelector<HTMLElement>('h2')!);
+        expect(host.querySelector('h1')?.textContent).toBe(title);
+        expectTextFits(host, host.querySelector<HTMLElement>('h1')!);
         for (const button of [backButton, saveButton, submitButton]) expectCommand(fixture, button);
       }
     }
@@ -299,7 +296,7 @@ describe('Coding-lab design-system integration', () => {
     const retryButton = buttons.find(button => button.textContent?.includes('Retry lab'))!;
     const backButton = buttons.find(button => button.textContent?.includes('Back to history'))!;
     host.style.width = '260px';
-    for (const theme of ['neon', 'light']) {
+    for (const theme of ['academy-light', 'academy-dark', 'rewind-light', 'rewind-dark']) {
       document.documentElement.setAttribute('data-ngx-theme', theme);
       for (const title of longNames) {
         fixture.componentRef.setInput('attempt', { ...fixture.componentInstance.attempt(), title });
@@ -334,8 +331,8 @@ describe('Coding-lab design-system integration', () => {
       result: { passed: true, passedTests: 2, totalTests: 2, durationMs: 10, results: [] },
     });
     fixture.detectChanges();
-    expect(host.textContent).toContain('You solved it.');
-    expect(host.querySelector('.lab-result__summary button')).toBe(retryButton);
+    expect(host.textContent).toContain('You solved it!');
+    expect(host.querySelector('.lab-result__summary button.lab-ui__link')).toBe(retryButton);
     expect(retryButton.disabled).toBeFalse();
     retryButton.click();
     expect(retry.calls.allArgs()).toEqual([[attempt.labId], [attempt.labId]]);
@@ -372,7 +369,7 @@ describe('Coding-lab design-system integration', () => {
       expect(status.textContent).toContain(labels[index]);
       expect(status.querySelector('[aria-hidden="true"]')).not.toBeNull();
     });
-    const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('button'));
+    const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('article button'));
     expect(buttons.length).toBe(5);
     for (const button of buttons) {
       expect(button.disabled).toBeFalse();
@@ -385,7 +382,7 @@ describe('Coding-lab design-system integration', () => {
     expect(open.calls.argsFor(1)[0]).toBe(passed);
     expect(open.calls.argsFor(2)[0]).toBe(failed);
     expect(retry.calls.allArgs()).toEqual([[passed.labId], [failed.labId]]);
-    for (const theme of ['neon', 'light']) {
+    for (const theme of ['academy-light', 'academy-dark', 'rewind-light', 'rewind-dark']) {
       document.documentElement.setAttribute('data-ngx-theme', theme);
       for (const title of longNames) {
         fixture.componentRef.setInput('attempts', attempts.map(item => ({ ...item, title })));
@@ -410,12 +407,12 @@ describe('Coding-lab design-system integration', () => {
     expect(retry).toHaveBeenCalledTimes(2);
     fixture.componentRef.setInput('busy', false);
     fixture.detectChanges();
-    expect(Array.from(host.querySelectorAll('button'))).toEqual(buttons);
+    expect(Array.from(host.querySelectorAll('article button'))).toEqual(buttons);
     for (const button of buttons) expect(button.disabled).toBeFalse();
     fixture.componentRef.setInput('attempts', []);
     fixture.detectChanges();
-    expect(host.querySelector('button')).toBeNull();
-    expect(host.textContent).toContain('Your story starts with one lab');
+    expect(host.querySelector('article button')).toBeNull();
+    expect(host.textContent).toContain('Your first lab starts here');
   });
 
   it('retains workshop return intent and busy protection beside narrow long workshop names', async () => {
@@ -427,7 +424,7 @@ describe('Coding-lab design-system integration', () => {
     host.style.width = '260px';
     const button = host.querySelector<HTMLButtonElement>('button')!;
     const returned = spyOn(fixture.componentInstance.returnToWorkshop, 'emit');
-    for (const theme of ['neon', 'light']) {
+    for (const theme of ['academy-light', 'academy-dark', 'rewind-light', 'rewind-dark']) {
       document.documentElement.setAttribute('data-ngx-theme', theme);
       for (const name of longNames) {
         fixture.componentRef.setInput('name', name);
@@ -468,7 +465,7 @@ describe('Coding-lab design-system integration', () => {
     const refresh = spyOn(fixture.componentInstance.refresh, 'emit');
     expect(host.querySelector('[role="status"] mat-progress-bar')?.getAttribute('aria-label'))
       .toBe('Loading coding labs');
-    for (const theme of ['neon', 'light']) {
+    for (const theme of ['academy-light', 'academy-dark', 'rewind-light', 'rewind-dark']) {
       document.documentElement.setAttribute('data-ngx-theme', theme);
       for (const error of longNames) {
         fixture.componentRef.setInput('error', error);
@@ -509,10 +506,10 @@ describe('Coding-lab design-system integration', () => {
     it(`retains Explore all labs intent in the ${missing ? 'unavailable' : 'scoped catalog'} branch`, async () => {
       const vm: Pick<JourneyViewModel,
         'view' | 'loading' | 'openingAssignment' | 'missingLab' | 'labId' |
-        'filtered' | 'attempts' | 'busy' | 'search' | 'showAllLabs' | 'setSearch' | 'start'
+        'available' | 'filtered' | 'attempts' | 'busy' | 'search' | 'showAllLabs' | 'setSearch' | 'start'
       > = {
         view: signal<LabView>('explore'), loading: signal(false), openingAssignment: signal(false),
-        missingLab: signal(missing), labId: signal(lab.labId), filtered: signal([lab]),
+        missingLab: signal(missing), labId: signal(lab.labId), filtered: signal([lab]), available: signal([lab]),
         attempts: signal([]), busy: signal(false), search: signal(''),
         showAllLabs: jasmine.createSpy('showAllLabs'), setSearch: jasmine.createSpy('setSearch'),
         start: jasmine.createSpy('start'),

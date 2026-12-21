@@ -88,4 +88,35 @@ describe('Scoped lab workspace', () => {
       .expectOne('/api/user-metadata/coding-lab-attempts/attempt')
       .flush(attempt);
   });
+  it('distinguishes failed saves from grading failures and retries the saved revision', () => {
+    const path = '/api/user-metadata/coding-lab-attempts/attempt';
+    const failure = { status: 503, statusText: 'Unavailable' };
+    load(first);
+    first.edit('draft');
+    first.submit(null);
+    expect(first.phase()).toBe('save');
+    http.expectOne(path).flush({}, failure);
+    expect(first.failure()).toBe('save');
+    expect(first.dirty()).toBeTrue();
+    expect(first.code()).toBe('draft');
+    first.edit(attempt.code);
+    expect(first.failure()).toBeNull();
+    first.edit('draft');
+    first.submit(null);
+    http.expectOne(path).flush({ ...attempt, code: 'draft', revision: 2 });
+    expect(first.phase()).toBe('submit');
+    http.expectOne(path + '/submit').flush({}, failure);
+    expect(first.failure()).toBe('submit');
+    expect(first.dirty()).toBeFalse();
+    first.edit('revised');
+    expect(first.failure()).toBeNull();
+    first.edit('draft');
+    expect(first.failure()).toBe('submit');
+    first.submit(null);
+    const retry = http.expectOne(path + '/submit');
+    expect(retry.request.body).toEqual({ code: 'draft', revision: 2 });
+    retry.flush({ ...attempt, code: 'draft', status: 'completed' });
+    expect(first.failure()).toBeNull();
+    expect(first.phase()).toBeNull();
+  });
 });

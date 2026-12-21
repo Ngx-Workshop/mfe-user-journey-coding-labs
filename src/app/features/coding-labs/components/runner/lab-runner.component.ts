@@ -4,86 +4,103 @@ import {
   computed,
   input,
   output,
+  signal,
+  ElementRef,
+  viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { NgxButton, NgxPanel, NgxStatus, NgxCodeBlock } from '@tmdjr/ngx-workshop-design-system';
-import { marked } from 'marked';
-import {
-  LabAttempt,
-  PublishedLab,
-} from '../../models/coding-labs.models';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { NgxButton, NgxSaveFeedback } from '@tmdjr/ngx-workshop-design-system';
+import { LabAttempt, PublishedLab, LabPhase } from '../../models/coding-labs.models';
 import { LabCodeEditorComponent } from '../editor/lab-code-editor.component';
+import { LabChallengeComponent } from './lab-challenge.component';
+import { LabLeaveComponent } from './lab-leave.component';
+
 @Component({
   selector: 'ngx-lab-runner',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, LabCodeEditorComponent, NgxButton, NgxPanel, NgxStatus, NgxCodeBlock],
+  imports: [
+    MatButtonModule,
+    MatProgressBarModule,
+    NgxButton,
+    NgxSaveFeedback,
+    LabCodeEditorComponent,
+    LabChallengeComponent,
+    LabLeaveComponent,
+  ],
   template: `
-    <button mat-button ngxButton motion="none" surface="outline" [disabled]="busy()" (click)="back.emit()">
-      <mat-icon>arrow_back</mat-icon>Back to labs
+    <button
+      mat-button
+      ngxButton
+      motion="none"
+      class="lab-ui__link"
+      [disabled]="busy()"
+      (click)="back.emit()"
+    >
+      ← &nbsp; {{ workshop() ? 'Return to workshop' : 'Back to labs' }}
     </button>
-    <div class="lab-runner__heading">
-      <div>
-        <span class="lab-ui__eyebrow"
-          >{{ content().language }} · VERSION
-          {{ attempt().versionNumber }}</span
-        >
-        <h2>{{ attempt().title }}</h2>
-      </div>
-      <ngx-status label="Your workspace" />
+    @if (workshop()) {
+      <p>{{ workshop() }} · Your place in the workshop is saved.</p>
+    }
+    <span class="lab-ui__label"
+      >{{ content().language }} &nbsp; / &nbsp; Version {{ attempt().versionNumber }}
+      @if (content().difficulty) {
+        &nbsp; / &nbsp; {{ content().difficulty }}
+      }
+    </span>
+    <h1>{{ attempt().title }}</h1>
+    <div class="lab-ui__tabs" role="group" aria-label="Workspace">
+      <button [attr.aria-pressed]="!solution()" (click)="solution.set(false)">Challenge</button>
+      <button #solutionTab [attr.aria-pressed]="solution()" (click)="solution.set(true)">
+        Your solution
+      </button>
     </div>
-    <div class="lab-runner__workspace">
-      <section class="lab-runner__instructions" tabindex="0" aria-label="Challenge instructions">
-        <ngx-panel heading="The challenge" eyebrow="Instructions" background="solid">
-        <div
-          class="lab-runner__markdown"
-          [innerHTML]="prompt()"
-        ></div>
-        <h3>Sample tests</h3>
-        <p>
-          Each test passes one input to
-          <code>{{ content().entryFnName || 'solve' }}</code
-          >.
-        </p>
-        @for (test of content().sampleTests; track $index) {
-          <ngx-code-block
-            class="lab-runner__sample"
-            [label]="test.name"
-            [code]="'Input: ' + json(test.input) + '\\nExpected: ' + json(test.expected)"
-          />
-        }
-        @if (content().hints.length) {
-          <details>
-            <summary>Need a hint?</summary>
-            @for (hint of content().hints; track $index) {
-              <p>{{ hint }}</p>
-            }
-          </details>
-        }
-        </ngx-panel>
-      </section>
-      <ngx-panel class="lab-runner__solution" heading="Your solution" eyebrow="Workspace" background="solid">
-        <div class="lab-runner__editor-heading">
-          <ngx-status [tone]="dirty() ? 'warning' : 'success'" [label]="
-            dirty()
-              ? 'Unsaved changes'
-              : saved()
-                ? 'Progress saved'
-                : 'Saved progress'
-          " />
-        </div>
+    <div class="lab-runner__workspace" [class.lab-runner__workspace--editing]="solution()">
+      <ngx-lab-challenge [content]="content()" />
+      <button mat-flat-button ngxButton motion="none" class="lab-runner__open" (click)="open()">
+        Open solution
+      </button>
+      <section class="lab-ui__card">
+        <header>
+          <h2>Your solution</h2>
+          @if (dirty() && !failure() && !phase()) {
+            <strong role="status">✎ &nbsp; Unsaved changes</strong>
+          } @else if (starter()) {
+            <span>Starter code</span>
+          } @else {
+            <ngx-save-feedback
+              [state]="phase() ? 'saving' : failure() ? 'error' : 'saved'"
+              [message]="message()"
+            />
+          }
+        </header>
         <ngx-lab-code-editor
+          [file]="content().entryFnName || 'solution'"
           [code]="code()"
           [language]="content().language"
           [readOnly]="busy()"
           (changed)="edit.emit($event)"
         />
-        <p id="lab-editor-help">
-          Use Tab to move to the next control. Return a JSON value;
-          package imports and browser APIs are unavailable.
-        </p>
-
+        <div id="lab-editor-help">
+          @if (phase() === 'submit') {
+            <mat-progress-bar mode="indeterminate" aria-label="Running tests" />
+            <p>Code saved. Running the sample and hidden tests…</p>
+          } @else if (failure()) {
+            <p role="alert">
+              {{
+                failure() === 'save'
+                  ? 'Retry saving before submitting.'
+                  : 'Code saved. Try submitting again.'
+              }}
+              {{ error() }}
+            </p>
+          } @else {
+            <p>Return a JSON value. Package imports and browser APIs are unavailable.</p>
+            <p>Use Tab to move to the next control.</p>
+          }
+        </div>
         <div class="lab-runner__actions">
+          <p>Submitting saves your code and ends this attempt.</p>
           <button
             mat-button
             ngxButton
@@ -92,102 +109,127 @@ import { LabCodeEditorComponent } from '../editor/lab-code-editor.component';
             [disabled]="busy() || !dirty()"
             (click)="save.emit()"
           >
-            <mat-icon>save</mat-icon>Save progress
+            {{ failure() === 'save' ? 'Retry save' : 'Save progress' }}
           </button>
           <button
             mat-flat-button
             ngxButton
             motion="none"
-            [disabled]="busy() || !code().trim()"
+            [disabled]="busy() || !code().trim() || (failure() === 'save' && dirty())"
             (click)="submit.emit()"
           >
-            <mat-icon>play_arrow</mat-icon
-            >{{ busy() ? 'Working…' : 'Submit solution' }}
+            {{ busy() ? 'Working…' : failure() === 'submit' ? 'Retry submission' : 'Submit solution' }}
           </button>
         </div>
-        <p>
-          Submitting saves your code and finishes this attempt. You
-          can retry afterward.
-        </p>
-      </ngx-panel>
+      </section>
     </div>
+    @if (leavePrompt()) {
+      <ngx-lab-leave (decide)="resolveExit.emit($event)" />
+    }
   `,
   styles: [
     `
       @use '../../styles/shared' as ui;
-      @include ui.foundation(('eyebrow'));
-      .lab-runner__heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 20px;
-        margin: 26px 0;
+      @include ui.foundation;
+      @include ui.commands;
+      @include ui.tabs;
+      :host {
+        --pad: clamp(17px, 2cqi, 24px);
+      }
+      .lab-ui__label {
+        margin: 18px 0 12px;
+      }
+      h1 {
+        margin-bottom: 34px;
       }
       .lab-runner__workspace {
         display: grid;
-        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-        gap: 26px;
+        grid-template-columns: minmax(0, 39fr) minmax(0, 60fr);
+        gap: 24px;
       }
-      @media (min-width: 901px) {
-        .lab-runner__instructions {
-          max-height: 70vh;
-          overflow-y: auto;
-          align-self: start;
-        }
-      }
-
-      .lab-runner__instructions,
-      .lab-runner__solution {
-        min-width: 0;
-      }
-      .lab-runner__markdown {
-        line-height: 1.75;
-        overflow-wrap: anywhere;
-        margin-bottom: 28px;
-      }
-      h3 {
-        margin-bottom: 14px;
-      }
-      p {
-        font-size: 13px;
-        margin-bottom: 15px;
-      }
-      .lab-runner__sample {
-        display: block;
-        margin: 12px 0;
-      }
-      details {
-        padding: 16px 0;
-      }
-      summary {
-        cursor: pointer;
-        font-weight: 600;
-        margin-bottom: 12px;
-      }
-      .lab-runner__editor-heading {
+      section {
         display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 14px;
+        flex-direction: column;
+        padding: var(--pad);
       }
-      .lab-runner__editor-heading {
-        margin-bottom: 14px;
-      }
+      header,
       .lab-runner__actions {
         display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 16px;
         flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: 12px;
-        margin: 20px 0;
       }
-      @media (max-width: 900px) {
-        .lab-runner__workspace {
-          grid-template-columns: 1fr;
+      header {
+        margin-bottom: 28px;
+        color: var(--muted);
+      }
+      h2 {
+        color: var(--ink);
+      }
+      strong {
+        color: var(--link);
+      }
+      #lab-editor-help {
+        padding: 24px 0;
+        flex: 1;
+      }
+      p {
+        font-size: 15px;
+      }
+      p + p {
+        margin-top: 10px;
+      }
+      p[role='alert'] {
+        color: var(--ngx-color-error);
+      }
+      .lab-runner__actions {
+        border-top: 1px solid var(--line);
+        padding: 26px 0 12px;
+      }
+      .lab-runner__actions p {
+        flex: 1 1 180px;
+      }
+      .lab-runner__actions button {
+        flex: 1 0 auto;
+      }
+      .lab-ui__tabs,
+      button.lab-runner__open {
+        display: none;
+      }
+      @container (max-width:780px) {
+        .lab-ui__tabs {
+          display: flex;
+          margin-bottom: 24px;
         }
-      }
-      @media (max-width: 600px) {
-        .lab-runner__heading {
-          flex-wrap: wrap;
+        .lab-runner__workspace {
+          display: flex;
+          flex-direction: column;
+        }
+        .lab-runner__workspace:not(.lab-runner__workspace--editing) section,
+        .lab-runner__workspace--editing ngx-lab-challenge,
+        header h2 {
+          display: none;
+        }
+        .lab-runner__workspace:not(.lab-runner__workspace--editing) button.lab-runner__open {
+          display: inline-flex;
+        }
+        section.lab-ui__card {
+          padding: 0;
+          background: none;
+          box-shadow: none;
+          border: 0;
+        }
+        header {
+          margin-bottom: 22px;
+        }
+        .lab-runner__actions p {
+          flex-basis: 100%;
+          font-weight: 600;
+          color: var(--ink);
+        }
+        .lab-runner__actions button[ngxButton] {
+          padding-inline: 10px;
         }
       }
     `,
@@ -200,14 +242,39 @@ export class LabRunnerComponent {
   readonly busy = input(false);
   readonly dirty = input(false);
   readonly saved = input(false);
-  readonly prompt = computed(() =>
-    marked.parse(this.content().promptMarkdown, { async: false })
-  );
+  readonly phase = input<LabPhase | null>(null);
+  readonly failure = input<LabPhase | null>(null);
+  readonly error = input('');
+  readonly workshop = input<string | null>(null);
+  readonly leavePrompt = input(false);
+  readonly resolveExit = output<'save' | 'cancel' | 'discard'>();
   readonly edit = output<string>();
-  readonly save = output<void>();
-  readonly submit = output<void>();
-  readonly back = output<void>();
-  json(value: unknown) {
-    return JSON.stringify(value);
+  readonly save = output();
+  readonly submit = output();
+  readonly back = output();
+  readonly starter = computed(
+    () =>
+      !this.failure() &&
+      !this.phase() &&
+      !this.saved() &&
+      !this.attempt().revision &&
+      this.code() === this.content().starterCode
+  );
+  readonly message = computed(() =>
+    this.phase() === 'submit'
+      ? 'Running tests'
+      : this.phase()
+        ? 'Saving…'
+        : this.failure() === 'save'
+          ? 'Save failed'
+          : this.failure()
+            ? 'Submission failed'
+            : 'Progress saved'
+  );
+  readonly solution = signal(false);
+  private readonly tab = viewChild.required<ElementRef<HTMLButtonElement>>('solutionTab');
+  open() {
+    this.solution.set(true);
+    this.tab().nativeElement.focus();
   }
 }

@@ -253,4 +253,37 @@ describe('Coding lab routes under a host mount', () => {
       harness.routeNativeElement?.querySelector('[role="alert"]')
     ).toBeTruthy();
   });
+  it('keeps edits on cancel and exits only after Save and leave succeeds', async () => {
+    const app = await harness.navigateByUrl('/coding-labs/attempts/attempt', App);
+    detail();
+    catalog();
+    await settled();
+    const click = (name: string) => {
+      const buttons = harness.routeNativeElement!.querySelectorAll('button');
+      Array.from(buttons).find(b => b.textContent?.includes(name))!.click();
+      harness.detectChanges();
+    };
+    app.vm.edit('draft');
+    click('Back to labs');
+    click('Keep editing');
+    expect(app.vm.code()).toBe('draft');
+    expect(app.vm.dirty()).toBeTrue();
+    click('Back to labs');
+    click('Save and leave');
+    const path = '/api/user-metadata/coding-lab-attempts/attempt';
+    http.expectOne(path).flush({}, {status: 503, statusText:'Unavailable'});
+    await settled();
+    expect(router.url).toBe('/coding-labs/attempts/attempt');
+    expect(app.vm.code()).toBe('draft');
+    expect(harness.routeNativeElement?.textContent).toContain('Retry save');
+    click('Back to labs');
+    click('Save and leave');
+    const request = http.expectOne(path);
+    expect(request.request.body).toEqual({code:'draft',revision:0});
+    request.flush({...attempt,code:'draft',revision:1});
+    await settled();
+    catalog();
+    await settled();
+    expect(router.url).toBe('/coding-labs/explore');
+  });
 });

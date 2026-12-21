@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
@@ -13,14 +8,12 @@ import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatIconModule, NgxButton],
   template: `
-    <section
-      class="lab-journey__workshop"
-      aria-label="Workshop activity"
-    >
+    <section class="lab-journey__workshop" aria-label="Workshop activity">
       <div>
         <span>WORKSHOP ACTIVITY</span><strong>{{ name() }}</strong>
         <p>
-          Your place in the workshop is kept. Review your result after submitting, then return to your workshop when you're ready.
+          Your place in the workshop is kept. Review your result after submitting, then return to your
+          workshop when you're ready.
         </p>
       </div>
       <button
@@ -55,7 +48,7 @@ import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
         padding: 20px;
         margin-bottom: 28px;
         border: 1px solid var(--line);
-        border-radius: 16px;
+        border-radius: var(--radius);
         background: var(--primary-soft);
         color: var(--on-primary-soft);
       }
