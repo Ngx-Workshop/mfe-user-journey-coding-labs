@@ -15,6 +15,14 @@ Use Node 22 and the committed lockfile. Preserve Angular/Material 21.1 compatibi
 
 Existing local servers should keep their port/output; use the isolated build during verification. Tests use HTTP doubles. Source has no browser execution fallback or synthetic production catalog.
 
+The Angular builders are pinned together to 21.2.27 so production builds keep
+generating `3rdpartylicenses.txt`. Builder releases starting with 21.2.28 pair
+Webpack 5.112.0 with `license-webpack-plugin` 4.0.2, which crashes on the newer
+shared-module identifier format. The root Webpack pin keeps federation and the
+builder on the same Webpack instance. When updating the pins, verify that
+production emits both `remoteEntry.js` and `3rdpartylicenses.txt` with license
+extraction enabled.
+
 ## Design-system verification
 
 Use the exact official 21.0.11 package and committed lockfile; its four Angular
